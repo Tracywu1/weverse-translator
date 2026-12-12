@@ -1,6 +1,7 @@
 package com.cc.weversetranslator
 
 import android.content.Context
+import android.content.SharedPreferences
 import java.util.UUID
 
 object AppPrefs {
@@ -17,7 +18,7 @@ object AppPrefs {
     private const val KEY_SAVED_AT = "saved_at"
     private const val KEY_MODEL = "model"
     private const val KEY_MODEL_NAME = "model_name"
-    private const val KEY_TRANSLATION_ENABLED = "translation_enabled"
+    const val KEY_TRANSLATION_ENABLED = "translation_enabled"
 
     fun hostId(context: Context): String {
         val prefs = prefs(context)
@@ -43,6 +44,20 @@ object AppPrefs {
 
     fun setTranslationEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_TRANSLATION_ENABLED, enabled).apply()
+    }
+
+    fun registerListener(
+        context: Context,
+        listener: SharedPreferences.OnSharedPreferenceChangeListener
+    ) {
+        prefs(context).registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterListener(
+        context: Context,
+        listener: SharedPreferences.OnSharedPreferenceChangeListener
+    ) {
+        prefs(context).unregisterOnSharedPreferenceChangeListener(listener)
     }
 
     fun hasPlanAccess(context: Context): Boolean =

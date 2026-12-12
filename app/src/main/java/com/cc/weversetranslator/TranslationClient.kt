@@ -9,6 +9,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class TranslationClient(private val context: Context) {
+    class TranslationException(
+        message: String,
+        val retryAfterMs: Long = 0L,
+        val requiresReauth: Boolean = false
+    ) : RuntimeException(message)
+
     companion object {
         private const val API_ROOT = "https://api.openai.com/v1"
     }
@@ -159,17 +165,19 @@ class TranslationClient(private val context: Context) {
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code !in 200..299) {
-                val raw = BufferedReader(InputStreamReader(conn.errorStream, Charsets.UTF_8)).use { it.readText() }
+                val raw = conn.errorStream
+                    ?.let { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use(BufferedReader::readText) }
+                    .orEmpty()
                 val parsedCode = errorCode(raw)
                 if (code == 400 && parsedCode.contains("model", ignoreCase = true)) {
                     throw ModelUnavailableException()
                 }
-                error(formatHttpError(code, raw))
+                throw httpException(code, raw)
             }
 
             val output = StringBuilder()
             var completed = false
-            var failure: String? = null
+            var failure: TranslationException? = null
             BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).useLines { lines ->
                 lines.forEach { line ->
                     if (!line.startsWith("data:")) return@forEach
@@ -181,16 +189,22 @@ class TranslationClient(private val context: Context) {
                         "response.completed" -> completed = true
                         "response.failed" -> {
                             val err = event.optJSONObject("response")?.optJSONObject("error")
-                            failure = friendlyError(err?.optString("code").orEmpty(), err?.optString("message").orEmpty())
+                            failure = errorException(
+                                err?.optString("code").orEmpty(),
+                                err?.optString("message").orEmpty()
+                            )
                         }
                         "error" -> {
                             val err = event.optJSONObject("error")
-                            failure = friendlyError(err?.optString("code").orEmpty(), err?.optString("message").orEmpty())
+                            failure = errorException(
+                                err?.optString("code").orEmpty(),
+                                err?.optString("message").orEmpty()
+                            )
                         }
                     }
                 }
             }
-            failure?.let { error(it) }
+            failure?.let { throw it }
             if (!completed) error("翻译连接提前结束，请重试")
             return output.toString().trim().ifBlank { error("模型未返回翻译文字") }
         } finally {
@@ -205,9 +219,19 @@ class TranslationClient(private val context: Context) {
             .removeSuffix("```")
             .trim()
 
-        val array = runCatching { JSONArray(cleaned) }.getOrNull()
-        if (array != null && array.length() == expected) {
-            return List(expected) { index -> array.optString(index).trim() }
+        val candidates = buildList {
+            add(cleaned)
+            val start = cleaned.indexOf('[')
+            val end = cleaned.lastIndexOf(']')
+            if (start >= 0 && end > start && (start > 0 || end < cleaned.lastIndex)) {
+                add(cleaned.substring(start, end + 1))
+            }
+        }
+        for (candidate in candidates) {
+            val array = runCatching { JSONArray(candidate) }.getOrNull()
+            if (array != null && array.length() == expected) {
+                return List(expected) { index -> array.optString(index).trim() }
+            }
         }
 
         val fallback = cleaned.lines()
@@ -217,13 +241,43 @@ class TranslationClient(private val context: Context) {
         error("翻译结果条数与原消息不一致，请重试")
     }
 
-    private fun formatHttpError(code: Int, raw: String): String {
+    private fun httpException(code: Int, raw: String): TranslationException {
         val json = runCatching { JSONObject(raw) }.getOrNull()
         val err = json?.optJSONObject("error")
         val errorCode = err?.optString("code").orEmpty()
         val message = err?.optString("message").orEmpty().ifBlank { json?.optString("detail").orEmpty() }
-        return "OpenAI $code：${friendlyError(errorCode, message).ifBlank { raw.take(260) }}"
+        val base = errorException(errorCode, message, raw.take(260))
+        val retryAfterMs = when {
+            base.retryAfterMs > 0L -> base.retryAfterMs
+            code == 401 || code == 403 || code == 429 -> 60_000L
+            code in 500..599 -> 15_000L
+            else -> 0L
+        }
+        val requiresReauth = base.requiresReauth || code == 401 || code == 403
+        return TranslationException("OpenAI $code：${base.message}", retryAfterMs, requiresReauth)
     }
+
+    private fun errorException(
+        code: String,
+        message: String,
+        fallback: String = ""
+    ): TranslationException {
+        val friendly = friendlyError(code, message).ifBlank { fallback }
+        return when (code) {
+            "subscription_sharing_usage_limit_exceeded" ->
+                TranslationException(friendly, retryAfterMs = 60_000L)
+            "subscription_sharing_usage_unavailable" ->
+                TranslationException(friendly, retryAfterMs = 20_000L)
+            "chatpass_v2_scope_not_authorized",
+            "chatpass_v2_invalid_authorization_context",
+            "subscription_sharing_invalid_user" ->
+                TranslationException(friendly, retryAfterMs = 60_000L, requiresReauth = true)
+            else -> TranslationException(friendly)
+        }
+    }
+
+    private fun formatHttpError(code: Int, raw: String): String =
+        httpException(code, raw).message.orEmpty()
 
     private fun friendlyError(code: String, message: String): String = when (code) {
         "subscription_sharing_usage_limit_exceeded" -> "ChatGPT Plus 当前五小时共享额度已达到上限，额度恢复后会继续可用"
