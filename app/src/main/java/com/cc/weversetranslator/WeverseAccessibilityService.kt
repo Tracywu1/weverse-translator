@@ -1,6 +1,7 @@
 package com.cc.weversetranslator
 
 import android.accessibilityservice.AccessibilityService
+import android.content.SharedPreferences
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +17,13 @@ class WeverseAccessibilityService : AccessibilityService() {
     companion object {
         private const val WEVERSE_PACKAGE = "co.benx.weverse"
         private val HANGUL = Regex("[\\u1100-\\u11FF\\u3130-\\u318F\\uAC00-\\uD7A3]")
+        private val KOREAN_TIME = Regex("^(오전|오후)\\s*\\d{1,2}:\\d{2}$")
+        private val KOREAN_DATE = Regex("^\\d{4}년\\s*\\d{1,2}월\\s*\\d{1,2}일(\\s*[월화수목금토일]요일)?$")
+        private val HEADER_NOISE = Regex("^(\\d{1,2}:\\d{2}|\\d{1,3}%|\\d+)$")
+        private val IGNORED_HEADER_LABELS = setOf(
+            "DM", "Weverse", "Back", "Menu", "Search", "Close",
+            "뒤로", "메뉴", "검색", "닫기", "알림", "더보기"
+        )
     }
 
     private data class ScreenMessage(
@@ -25,6 +33,7 @@ class WeverseAccessibilityService : AccessibilityService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
+    private val cacheExecutor = Executors.newSingleThreadExecutor()
     private lateinit var overlay: OverlayController
     private lateinit var persistentCache: TranslationCache
 
@@ -39,14 +48,58 @@ class WeverseAccessibilityService : AccessibilityService() {
     private var lastReflowSignature = ""
     private var requestSerial = 0L
     private var requestInFlight = false
+    private var consecutiveFailures = 0
+    private var retryBlockedUntilMs = 0L
+    private var watchdogRunning = false
 
     private val scanRunnable = Runnable { scanAndTranslate() }
+    private val retryRunnable = Runnable {
+        if (!AppPrefs.translationEnabled(this)) return@Runnable
+        val root = rootInActiveWindow
+        val inWeverse = try {
+            root?.packageName?.toString() == WEVERSE_PACKAGE
+        } finally {
+            root?.recycle()
+        }
+        if (inWeverse) startNextBatchIfIdle()
+    }
     private val visibilityWatchdog = object : Runnable {
         override fun run() {
-            if (rootInActiveWindow?.packageName?.toString() != WEVERSE_PACKAGE) {
-                overlay.hideAll()
+            val root = rootInActiveWindow
+            val inWeverse = try {
+                root?.packageName?.toString() == WEVERSE_PACKAGE
+            } finally {
+                root?.recycle()
             }
-            mainHandler.postDelayed(this, 700)
+            if (!inWeverse) {
+                mainHandler.removeCallbacks(retryRunnable)
+                overlay.hideAll()
+                watchdogRunning = false
+                return
+            }
+            if (overlay.isShowing || requestInFlight) {
+                mainHandler.postDelayed(this, 700)
+            } else {
+                watchdogRunning = false
+            }
+        }
+    }
+
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == AppPrefs.KEY_TRANSLATION_ENABLED) {
+            mainHandler.post {
+                if (!AppPrefs.translationEnabled(this)) {
+                    latestVisible = emptyList()
+                    pendingTexts.clear()
+                    resetBackoff()
+                    if (::overlay.isInitialized) overlay.hideAll()
+                    stopWatchdog()
+                } else {
+                    resetBackoff()
+                    mainHandler.removeCallbacks(scanRunnable)
+                    mainHandler.post(scanRunnable)
+                }
+            }
         }
     }
 
@@ -55,11 +108,12 @@ class WeverseAccessibilityService : AccessibilityService() {
         persistentCache = TranslationCache(this)
         translationCache.putAll(persistentCache.load())
         overlay = OverlayController(this)
-        mainHandler.post(visibilityWatchdog)
+        AppPrefs.registerListener(this, prefsListener)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.packageName?.toString() != WEVERSE_PACKAGE) return
+        ensureWatchdogRunning()
         mainHandler.removeCallbacks(scanRunnable)
         // Give consecutive short DM bubbles a small settling window so they can be translated
         // together instead of forcing each bubble to become an independent sentence.
@@ -70,31 +124,62 @@ class WeverseAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        AppPrefs.unregisterListener(this, prefsListener)
         mainHandler.removeCallbacksAndMessages(null)
+        watchdogRunning = false
         executor.shutdownNow()
+        cacheExecutor.shutdownNow()
         if (::overlay.isInitialized) overlay.destroy()
         super.onDestroy()
     }
 
+    private fun ensureWatchdogRunning() {
+        if (watchdogRunning) return
+        watchdogRunning = true
+        mainHandler.postDelayed(visibilityWatchdog, 700)
+    }
+
+    private fun stopWatchdog() {
+        watchdogRunning = false
+        mainHandler.removeCallbacks(visibilityWatchdog)
+    }
+
+    private fun resetBackoff() {
+        consecutiveFailures = 0
+        retryBlockedUntilMs = 0L
+        mainHandler.removeCallbacks(retryRunnable)
+    }
+
     private fun scanAndTranslate() {
         val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != WEVERSE_PACKAGE) {
+        val collectedHangul = mutableListOf<ScreenMessage>()
+        val headerCandidates = mutableListOf<ScreenMessage>()
+        val isWeverse = try {
+            if (root.packageName?.toString() != WEVERSE_PACKAGE) {
+                false
+            } else if (!AppPrefs.translationEnabled(this)) {
+                latestVisible = emptyList()
+                pendingTexts.clear()
+                overlay.hideAll()
+                stopWatchdog()
+                return
+            } else {
+                collectNodes(root, headerCandidates, collectedHangul)
+                true
+            }
+        } finally {
+            root.recycle()
+        }
+
+        if (!isWeverse) {
             overlay.hideAll()
+            stopWatchdog()
             return
         }
 
-        if (!AppPrefs.translationEnabled(this)) {
-            latestVisible = emptyList()
-            pendingTexts.clear()
-            overlay.renderTranslations(emptyList())
-            overlay.hideStatus()
-            return
-        }
+        ensureWatchdogRunning()
 
-        val collected = mutableListOf<ScreenMessage>()
-        collectTexts(root, collected)
-
-        val detectedArtist = extractArtistName(collected)
+        val detectedArtist = extractArtistName(headerCandidates)
         if (detectedArtist.isNotBlank() && detectedArtist != currentArtistName) {
             currentArtistName = detectedArtist
             recentContext.clear()
@@ -104,9 +189,10 @@ class WeverseAccessibilityService : AccessibilityService() {
             lastReflowSignature = ""
             requestSerial++
             requestInFlight = false
+            resetBackoff()
         }
 
-        val visible = filterMessages(collected)
+        val visible = filterMessages(collectedHangul, headerCandidates)
         if (visible.isNotEmpty()) {
             handleVisible(visible)
         } else {
@@ -155,6 +241,12 @@ class WeverseAccessibilityService : AccessibilityService() {
 
     private fun startNextBatchIfIdle() {
         if (requestInFlight || pendingTexts.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (now < retryBlockedUntilMs) {
+            mainHandler.removeCallbacks(retryRunnable)
+            mainHandler.postDelayed(retryRunnable, retryBlockedUntilMs - now)
+            return
+        }
 
         val visiblePending = latestVisible
             .map { it.text }
@@ -180,6 +272,7 @@ class WeverseAccessibilityService : AccessibilityService() {
         val serial = ++requestSerial
         requestInFlight = true
         overlay.showStatus("翻译中…")
+        ensureWatchdogRunning()
 
         executor.execute {
             val result = runCatching {
@@ -191,16 +284,21 @@ class WeverseAccessibilityService : AccessibilityService() {
             }
 
             mainHandler.post {
+                if (serial != requestSerial || artistForRequest != currentArtistName) return@post
                 requestInFlight = false
                 inFlightTexts = emptyList()
-                if (serial != requestSerial || artistForRequest != currentArtistName) return@post
 
                 result.onSuccess { translations ->
+                    resetBackoff()
+                    val toPersist = LinkedHashMap<String, String>()
                     batchTexts.zip(translations).forEach { (source, translated) ->
                         val key = cacheKey(source, artistForRequest)
                         translationCache[key] = translated
-                        persistentCache.put(key, translated)
+                        toPersist[key] = translated
                         rememberContext(source)
+                    }
+                    if (toPersist.isNotEmpty()) {
+                        cacheExecutor.execute { persistentCache.putAll(toPersist) }
                     }
                     renderCached(latestVisible)
 
@@ -214,7 +312,16 @@ class WeverseAccessibilityService : AccessibilityService() {
                     mainHandler.postDelayed(scanRunnable, 100)
                 }.onFailure { error ->
                     batchTexts.forEach { pendingTexts.add(it) }
+                    val backoffMs = if (error is TranslationClient.TranslationException && error.retryAfterMs > 0L) {
+                        error.retryAfterMs
+                    } else {
+                        (5_000L * (1L shl consecutiveFailures.coerceAtMost(3))).coerceAtMost(30_000L)
+                    }
+                    consecutiveFailures++
+                    retryBlockedUntilMs = System.currentTimeMillis() + backoffMs
                     overlay.showStatus("翻译失败：${error.message ?: error.javaClass.simpleName}")
+                    mainHandler.removeCallbacks(retryRunnable)
+                    mainHandler.postDelayed(retryRunnable, backoffMs)
                 }
             }
         }
@@ -235,20 +342,39 @@ class WeverseAccessibilityService : AccessibilityService() {
         overlay.renderTranslations(items)
     }
 
-    private fun collectTexts(node: AccessibilityNodeInfo, out: MutableList<ScreenMessage>) {
-        val text = node.text?.toString()?.let(::normalize).orEmpty()
-        if (text.isNotBlank() && HANGUL.containsMatchIn(text)) {
-            val textRect = Rect()
-            node.getBoundsInScreen(textRect)
-            if (!textRect.isEmpty) {
-                out += ScreenMessage(text, resolveBubbleBounds(node, textRect))
+    private fun collectNodes(
+        node: AccessibilityNodeInfo,
+        headerOut: MutableList<ScreenMessage>,
+        hangulOut: MutableList<ScreenMessage>
+    ) {
+        if (!node.isEditable) {
+            val text = node.text?.toString()?.let(::normalize).orEmpty()
+            if (text.isNotBlank()) {
+                val textRect = Rect()
+                node.getBoundsInScreen(textRect)
+                if (!textRect.isEmpty) {
+                    val screenHeight = resources.displayMetrics.heightPixels
+                    val screenWidth = resources.displayMetrics.widthPixels
+                    val headerCutoff = (screenHeight * 0.13f).toInt()
+                    val statusBarCutoff = (20 * resources.displayMetrics.density).toInt()
+                    if (
+                        textRect.top in statusBarCutoff until headerCutoff &&
+                        textRect.left < (screenWidth * 0.72f).toInt() &&
+                        text.length in 1..28
+                    ) {
+                        headerOut += ScreenMessage(text, Rect(textRect))
+                    }
+                    if (HANGUL.containsMatchIn(text)) {
+                        hangulOut += ScreenMessage(text, resolveBubbleBounds(node, textRect))
+                    }
+                }
             }
         }
 
         for (i in 0 until node.childCount) {
             node.getChild(i)?.let { child ->
                 try {
-                    collectTexts(child, out)
+                    collectNodes(child, headerOut, hangulOut)
                 } finally {
                     child.recycle()
                 }
@@ -288,17 +414,13 @@ class WeverseAccessibilityService : AccessibilityService() {
         return best
     }
 
-    private fun extractArtistName(raw: List<ScreenMessage>): String {
-        if (raw.isEmpty()) return ""
-        val screenHeight = resources.displayMetrics.heightPixels
-        val screenWidth = resources.displayMetrics.widthPixels
-        val headerCutoff = (screenHeight * 0.13f).toInt()
-        return raw
+    private fun extractArtistName(headerCandidates: List<ScreenMessage>): String {
+        if (headerCandidates.isEmpty()) return ""
+        return headerCandidates
             .asSequence()
-            .filter {
-                it.bounds.top < headerCutoff &&
-                    it.bounds.left < (screenWidth * 0.70f).toInt() &&
-                    it.text.length in 1..24
+            .filter { candidate ->
+                val text = candidate.text
+                !HEADER_NOISE.matches(text) && text !in IGNORED_HEADER_LABELS
             }
             .sortedWith(compareBy<ScreenMessage> { it.bounds.top }.thenBy { it.bounds.left })
             .map { it.text }
@@ -306,12 +428,18 @@ class WeverseAccessibilityService : AccessibilityService() {
             .orEmpty()
     }
 
-    private fun filterMessages(raw: List<ScreenMessage>): List<ScreenMessage> {
+    private fun filterMessages(
+        raw: List<ScreenMessage>,
+        headerCandidates: List<ScreenMessage>
+    ): List<ScreenMessage> {
         if (raw.isEmpty()) return emptyList()
 
+        val density = resources.displayMetrics.density
         val screenHeight = resources.displayMetrics.heightPixels
         val screenWidth = resources.displayMetrics.widthPixels
         val headerCutoff = (screenHeight * 0.13f).toInt()
+        val rightEdgeThreshold = (screenWidth * 0.86f).toInt()
+        val alignmentBias = (24 * density).toInt()
 
         val deduped = raw
             .filter {
@@ -325,15 +453,22 @@ class WeverseAccessibilityService : AccessibilityService() {
             }
             .sortedWith(compareBy<ScreenMessage> { it.bounds.top }.thenBy { it.bounds.left })
 
-        val headerNames = deduped
-            .filter { it.bounds.top < headerCutoff && it.text.length <= 24 }
-            .map { it.text }
-            .toSet()
+        val headerNames = buildSet {
+            headerCandidates.forEach { if (it.text.length <= 28) add(it.text) }
+            deduped.forEach {
+                if (it.bounds.top < headerCutoff && it.text.length <= 28) add(it.text)
+            }
+            if (currentArtistName.isNotBlank()) add(currentArtistName)
+        }
 
         return deduped.filter { item ->
             val isHeader = item.bounds.top < headerCutoff
             val isSenderName = !isHeader && item.text in headerNames
-            !isHeader && !isSenderName
+            val isTimestampOrDate = KOREAN_TIME.matches(item.text) || KOREAN_DATE.matches(item.text)
+            val distRight = (screenWidth - item.bounds.right).coerceAtLeast(0)
+            val isRightAlignedUserBubble = item.bounds.right > rightEdgeThreshold &&
+                distRight + alignmentBias < item.bounds.left
+            !isHeader && !isSenderName && !isTimestampOrDate && !isRightAlignedUserBubble
         }
     }
 

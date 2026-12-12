@@ -11,7 +11,10 @@ import android.widget.TextView
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
-    private val executor = Executors.newSingleThreadExecutor()
+    private val loginExecutor = Executors.newCachedThreadPool()
+    private val testExecutor = Executors.newSingleThreadExecutor()
+    @Volatile
+    private var activeLoginFlow: OpenAiAuth.BrowserFlow? = null
     private lateinit var status: TextView
     private lateinit var loginButton: Button
     private lateinit var translationToggleButton: Button
@@ -27,6 +30,7 @@ class MainActivity : Activity() {
         loginButton.setOnClickListener { startChatGptLogin() }
         translationToggleButton.setOnClickListener {
             AppPrefs.setTranslationEnabled(this, !AppPrefs.translationEnabled(this))
+            TranslationTileService.requestUpdate(this)
             refreshUi()
         }
 
@@ -53,22 +57,34 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        executor.shutdownNow()
+        activeLoginFlow?.cancel()
+        activeLoginFlow = null
+        loginExecutor.shutdownNow()
+        testExecutor.shutdownNow()
         super.onDestroy()
     }
 
     private fun startChatGptLogin() {
+        activeLoginFlow?.cancel()
+        activeLoginFlow = null
         updateStatus("正在准备 ChatGPT 登录…")
-        executor.execute {
+        loginExecutor.execute {
+            var currentFlow: OpenAiAuth.BrowserFlow? = null
             val result = runCatching {
                 val flow = OpenAiAuth(this).prepareBrowserFlow()
+                currentFlow = flow
+                activeLoginFlow = flow
                 runOnUiThread {
+                    if (activeLoginFlow !== flow) return@runOnUiThread
                     updateStatus("请在浏览器完成 ChatGPT 登录和套餐授权")
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(flow.url)))
                 }
                 flow.waitAndFinish()
             }
             runOnUiThread {
+                val flow = currentFlow
+                if (flow != null && activeLoginFlow !== flow) return@runOnUiThread
+                activeLoginFlow = null
                 result.onSuccess {
                     AppPrefs.clearModel(this)
                     refreshUi()
@@ -83,7 +99,7 @@ class MainActivity : Activity() {
             return
         }
         updateStatus("正在使用 ChatGPT 套餐测试翻译…")
-        executor.execute {
+        testExecutor.execute {
             val result = runCatching {
                 TranslationClient(this).translate(
                     recentContext = listOf(

@@ -31,9 +31,17 @@ class OpenAiAuth(private val context: Context) {
         private const val DYNAMIC_CLIENT = "dynamic_agent_client"
         private const val AGENT_NAME = "Weverse Translator"
         private const val SCOPES = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
+        private const val CALLBACK_TIMEOUT_MS = 300_000L
+        private val tokenLock = Any()
     }
 
-    data class BrowserFlow(val url: String, val waitAndFinish: () -> String)
+    class BrowserFlow(
+        val url: String,
+        private val onCancel: () -> Unit,
+        val waitAndFinish: () -> String
+    ) {
+        fun cancel() = onCancel()
+    }
 
     fun prepareBrowserFlow(): BrowserFlow {
         val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply {
@@ -69,7 +77,10 @@ class OpenAiAuth(private val context: Context) {
             enc(it.key) + "=" + enc(it.value)
         }
 
-        return BrowserFlow(authUrl) {
+        return BrowserFlow(
+            url = authUrl,
+            onCancel = { runCatching { server.close() } }
+        ) {
             try {
                 val callback = acceptCallback(server)
                 if (callback["state"] != state) error("登录状态校验失败，请重新登录")
@@ -133,8 +144,7 @@ class OpenAiAuth(private val context: Context) {
         }
     }
 
-    @Synchronized
-    fun validAccessToken(): String {
+    fun validAccessToken(): String = synchronized(tokenLock) {
         if (!AppPrefs.hasPlanAccess(context)) error("请先使用 ChatGPT 登录")
         val token = AppPrefs.accessToken(context)
         val expiresAt = AppPrefs.savedAt(context) + AppPrefs.expiresIn(context) * 1000L
@@ -173,26 +183,43 @@ class OpenAiAuth(private val context: Context) {
     }
 
     private fun acceptCallback(server: ServerSocket): Map<String, String> {
-        server.accept().use { socket ->
-            val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
-            val firstLine = reader.readLine().orEmpty()
-            val target = firstLine.split(' ').getOrNull(1).orEmpty()
-            val query = Uri.parse("http://127.0.0.1$target").encodedQuery.orEmpty()
-            val result = query.split('&').filter { it.isNotBlank() }.associate { part ->
-                val pair = part.split('=', limit = 2)
-                dec(pair[0]) to dec(pair.getOrElse(1) { "" })
+        val deadline = System.currentTimeMillis() + CALLBACK_TIMEOUT_MS
+        while (true) {
+            val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(1L).toInt()
+            server.soTimeout = remaining
+            server.accept().use { socket ->
+                socket.soTimeout = 10_000
+                val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                val firstLine = reader.readLine().orEmpty()
+                val target = firstLine.split(' ').getOrNull(1).orEmpty()
+                val parsedUri = Uri.parse("http://127.0.0.1$target")
+                if (parsedUri.path != "/auth/callback") {
+                    runCatching {
+                        val notFound = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        socket.getOutputStream().apply {
+                            write(notFound.toByteArray(Charsets.UTF_8))
+                            flush()
+                        }
+                    }
+                    return@use
+                }
+                val query = parsedUri.encodedQuery.orEmpty()
+                val result = query.split('&').filter { it.isNotBlank() }.associate { part ->
+                    val pair = part.split('=', limit = 2)
+                    dec(pair[0]) to dec(pair.getOrElse(1) { "" })
+                }
+                val html = """
+                    <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+                    <body style="font-family:sans-serif;padding:28px"><h2>ChatGPT 登录已完成</h2><p>现在可以返回 Weverse Translator。</p></body></html>
+                """.trimIndent().toByteArray(Charsets.UTF_8)
+                val header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${html.size}\r\nConnection: close\r\n\r\n"
+                socket.getOutputStream().apply {
+                    write(header.toByteArray(Charsets.UTF_8))
+                    write(html)
+                    flush()
+                }
+                return result
             }
-            val html = """
-                <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
-                <body style="font-family:sans-serif;padding:28px"><h2>ChatGPT 登录已完成</h2><p>现在可以返回 Weverse Translator。</p></body></html>
-            """.trimIndent().toByteArray(Charsets.UTF_8)
-            val header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${html.size}\r\nConnection: close\r\n\r\n"
-            socket.getOutputStream().apply {
-                write(header.toByteArray(Charsets.UTF_8))
-                write(html)
-                flush()
-            }
-            return result
         }
     }
 
@@ -273,7 +300,10 @@ class OpenAiAuth(private val context: Context) {
         conn.connectTimeout = 10_000
         conn.readTimeout = 20_000
         try {
-            val raw = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.let { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use(BufferedReader::readText) }.orEmpty()
+            if (code !in 200..299) error("获取 OpenAI 密钥失败（HTTP $code）")
             return JSONObject(raw)
         } finally {
             conn.disconnect()

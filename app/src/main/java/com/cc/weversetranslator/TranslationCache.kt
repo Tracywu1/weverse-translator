@@ -15,38 +15,36 @@ class TranslationCache(context: Context) {
     }
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private var memoryCache: LinkedHashMap<String, String>? = null
 
     @Synchronized
-    fun load(): LinkedHashMap<String, String> {
-        val map = LinkedHashMap<String, String>()
-        val raw = prefs.getString(KEY_ENTRIES, null).orEmpty()
-        if (raw.isBlank()) return map
-
-        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return map
-        for (i in 0 until array.length()) {
-            val item = array.optJSONObject(i) ?: continue
-            val source = item.optString("source").trim()
-            val translation = item.optString("translation").trim()
-            if (source.isNotBlank() && translation.isNotBlank()) {
-                map[source] = translation
-            }
-        }
-        return map
-    }
+    fun load(): LinkedHashMap<String, String> = LinkedHashMap(ensureLoaded())
 
     @Synchronized
     fun put(source: String, translation: String) {
-        val normalizedSource = source.trim()
-        val normalizedTranslation = translation.trim()
+        putAll(mapOf(source to translation))
+    }
 
-        // source includes "artist␟message". Persist only sufficiently long entries so short,
-        // context-sensitive fragments are recomputed in a fresh conversation context.
-        val messagePart = normalizedSource.substringAfter('\u241F', normalizedSource)
-        if (messagePart.length < 14 || normalizedTranslation.isBlank()) return
+    @Synchronized
+    fun putAll(entries: Map<String, String>) {
+        if (entries.isEmpty()) return
+        val current = ensureLoaded()
+        var changed = false
 
-        val current = load()
-        current.remove(normalizedSource)
-        current[normalizedSource] = normalizedTranslation
+        entries.forEach { (source, translation) ->
+            val normalizedSource = source.trim()
+            val normalizedTranslation = translation.trim()
+            // source includes "artist␟message". Persist only sufficiently long entries so short,
+            // context-sensitive fragments are recomputed in a fresh conversation context.
+            val messagePart = normalizedSource.substringAfter('\u241F', normalizedSource)
+            if (messagePart.length < 14 || normalizedTranslation.isBlank()) return@forEach
+
+            current.remove(normalizedSource)
+            current[normalizedSource] = normalizedTranslation
+            changed = true
+        }
+
+        if (!changed) return
 
         while (current.size > MAX_ENTRIES) {
             current.remove(current.entries.first().key)
@@ -61,6 +59,28 @@ class TranslationCache(context: Context) {
 
     @Synchronized
     fun clear() {
+        memoryCache = LinkedHashMap()
         prefs.edit().clear().apply()
+    }
+
+    private fun ensureLoaded(): LinkedHashMap<String, String> {
+        memoryCache?.let { return it }
+        val map = LinkedHashMap<String, String>()
+        val raw = prefs.getString(KEY_ENTRIES, null).orEmpty()
+        if (raw.isNotBlank()) {
+            val array = runCatching { JSONArray(raw) }.getOrNull()
+            if (array != null) {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val source = item.optString("source").trim()
+                    val translation = item.optString("translation").trim()
+                    if (source.isNotBlank() && translation.isNotBlank()) {
+                        map[source] = translation
+                    }
+                }
+            }
+        }
+        memoryCache = map
+        return map
     }
 }

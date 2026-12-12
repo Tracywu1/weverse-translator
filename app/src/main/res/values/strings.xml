@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Weverse Translator</string>
     <string name="accessibility_desc">仅读取 Weverse 当前可见文本并显示中文翻译；应用不截屏，也不进行 OCR。</string>
+    <string name="tile_label">Weverse 翻译</string>
 </resources>

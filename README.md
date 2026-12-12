@@ -10,11 +10,11 @@
 
 ## 直接下载
 
-### [⬇ 下载 WeverseTranslator v0.5.4 APK](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.4/WeverseTranslator-v0.5.4.apk)
+### [⬇ 下载 WeverseTranslator v0.5.5 APK](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
 
 也可以前往 [GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases) 查看版本记录。
 
-当前版本：**v0.5.4**
+当前版本：**v0.5.5**
 
 ## 主要功能
 
@@ -31,9 +31,11 @@
 - 翻译请求进行时，新消息会继续进入待翻译队列
 - 较长且稳定的成功译文会缓存到本机，减少重复请求
 - 短句不跨重启持久缓存，并按艺人隔离缓存，降低不同语境或不同聊天对象复用旧译文的问题
-- 自动过滤发送者昵称及部分非消息韩文 UI 文本
-- 中文直接覆盖在原艺人消息区域，不使用底部字幕面板
-- Overlay 会跟随原消息位置更新
+- 自动过滤发送者昵称、右对齐用户消息、时间戳/日期条、输入框文本及部分非消息韩文 UI 文本
+- 支持非韩文（英文/数字）艺人名的聊天对象识别与上下文隔离
+- 中文通过单容器 Overlay 直接覆盖在原艺人消息区域，支持系统深色模式配色，不使用底部字幕面板
+- Overlay 会跟随原消息位置更新，离开 Weverse 后自动停止后台轮询
+- 支持在系统下拉通知栏添加「Weverse 翻译」快捷开关（Quick Settings Tile），随时暂停或恢复实时翻译
 - 首页提供 ChatGPT、无障碍服务、Weverse 检测和实时翻译状态
 - 翻译请求使用 `store: false`
 - 纯文本无障碍读取，不截屏，不使用 OCR
@@ -49,7 +51,7 @@
 7. 打开 Weverse，进入 DM 页面。
 8. 当前可见的韩文消息会自动翻译并显示中文。
 
-如果想暂时停止翻译，可回到 App 首页关闭「实时翻译」。
+如果想暂时停止翻译，可回到 App 首页关闭「实时翻译」，或在 Android 下拉快捷设置面板中添加「Weverse 翻译」磁贴一键切换。
 
 > Android 在卸载 App 后会清除无障碍授权和本机登录数据。如果先卸载旧版再安装新版，需要重新进行 ChatGPT 授权和无障碍授权。
 
@@ -140,6 +142,7 @@ Android 无障碍权限能力较强。安装来自第三方的 APK 前，建议�
 │       │   ├── OverlayController.kt
 │       │   ├── TranslationCache.kt
 │       │   ├── TranslationClient.kt
+│       │   ├── TranslationTileService.kt
 │       │   └── WeverseAccessibilityService.kt
 │       └── res/
 ├── .github/workflows/
@@ -162,6 +165,11 @@ Android 无障碍权限能力较强。安装来自第三方的 APK 前，建议�
 7. v0.5.2：移除 Weverse 内「译 / 原」和单气泡切换
 8. v0.5.3：上下文限定为艺人侧韩文，人名判断更保守，并使旧错误缓存失效
 9. v0.5.4：加入跨气泡语义拼接、最近气泡重译、艺人名辅助玩词识别和按艺人隔离缓存
+10. v0.5.5：修复切换艺人竞态、非韩文艺人名识别、右侧用户韩文消息过滤与 OAuth 并发刷新问题；增加失败退避、单容器深色模式 Overlay、后台批量落盘缓存、按需省电轮询和下拉快捷开关
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。
 
 ## 免责声明
 
