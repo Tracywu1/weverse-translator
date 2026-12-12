@@ -10,11 +10,11 @@ An Android utility for real-time Korean → Simplified Chinese translation in We
 
 ## Download
 
-### [⬇ Download WeverseTranslator v0.5.4 APK](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.4/WeverseTranslator-v0.5.4.apk)
+### [⬇ Download WeverseTranslator v0.5.5 APK](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
 
 You can also visit [GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases) for version history.
 
-Current version: **v0.5.4**
+Current version: **v0.5.5**
 
 ## Features
 
@@ -31,9 +31,11 @@ Current version: **v0.5.4**
 - Queues new messages while another translation request is running
 - Persists longer, stable translations locally to reduce repeated requests
 - Short messages are not persisted across restarts, and cache entries are namespaced by artist to reduce stale cross-context reuse
-- Filters sender names and some non-message Korean UI text
-- Renders Chinese directly over the artist-message region instead of using a bottom subtitle panel
-- Keeps overlays aligned while the conversation scrolls
+- Filters sender names, right-aligned user bubbles, timestamps/date dividers, editable input boxes and non-message Korean UI text
+- Supports non-Hangul (English/alphanumeric) artist names for context isolation and wordplay inference
+- Renders Chinese through a single-window overlay over artist messages with dark-mode color support instead of a bottom subtitle panel
+- Keeps overlays aligned while scrolling and pauses background polling when leaving Weverse
+- Includes an Android Quick Settings Tile (**Weverse 翻译**) to toggle live translation directly from the notification shade
 - Main screen status indicators for ChatGPT, AccessibilityService, Weverse detection and translation state
 - Translation requests use `store: false`
 - Text-only accessibility extraction: no screenshots and no OCR
@@ -49,7 +51,7 @@ Current version: **v0.5.4**
 7. Open Weverse and enter a DM conversation.
 8. Visible Korean messages will be translated automatically.
 
-To pause translation, return to the app home screen and switch off real-time translation.
+To pause translation, return to the app home screen and switch off real-time translation, or add the **Weverse 翻译** Quick Settings tile from Android's notification shade to toggle it anytime.
 
 > Android clears accessibility permissions and local app data after uninstalling an app. If you uninstall an older build before installing a newer one, ChatGPT authorization and AccessibilityService permission need to be enabled again.
 
@@ -139,6 +141,7 @@ Android accessibility permission is powerful. When installing APKs from third pa
 │       │   ├── OverlayController.kt
 │       │   ├── TranslationCache.kt
 │       │   ├── TranslationClient.kt
+│       │   ├── TranslationTileService.kt
 │       │   └── WeverseAccessibilityService.kt
 │       └── res/
 ├── .github/workflows/
@@ -161,6 +164,11 @@ Android accessibility permission is powerful. When installing APKs from third pa
 7. v0.5.2: removed in-Weverse source/translation switching
 8. v0.5.3: artist-only Korean context, more conservative name handling, and invalidated stale translation cache
 9. v0.5.4: cross-bubble semantic stitching, recent-bubble retranslation, artist-name-assisted wordplay handling and artist-scoped cache
+10. v0.5.5: fixed artist-switch request race, non-Hangul artist name extraction, right-aligned user bubble filtering and OAuth token refresh locking; added error backoff, single-container dark-mode overlay, async batched cache writes, on-demand watchdog and Quick Settings tile
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ## Disclaimer
 
