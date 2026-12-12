@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/Tracywu1/weverse-translator?style=flat-square&label=version)](https://github.com/Tracywu1/weverse-translator/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#快速开始)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Zero%20Deps-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#更多信息)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Zero%20Deps-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#工作原理与隐私说明)
 [![License](https://img.shields.io/github/license/Tracywu1/weverse-translator?style=flat-square)](LICENSE)
 
 **简体中文** · [English](README.en.md)
@@ -88,63 +88,6 @@ Weverse DM 可见节点 (co.benx.weverse)
 | **第三方服务器** | 无自建云端数据库或中转翻译服务，流量直连 OpenAI / Google 官方接口 |
 
 > Android 无障碍权限能力较强，安装第三方 APK 前建议先核对源码与 Release 来源。
-
----
-
-## 更多信息
-
-<details>
-<summary><b>项目结构</b></summary>
-
-```text
-.
-├── app/src/main/
-│   ├── java/com/cc/weversetranslator/
-│   │   ├── AppPrefs.kt                    # 本地设置与凭据存储
-│   │   ├── MainActivity.kt                # 登录授权、状态页与测试翻译
-│   │   ├── OpenAiAuth.kt                  # ChatGPT OAuth2 PKCE + JWKS 验签与续期
-│   │   ├── OverlayController.kt           # 单容器原气泡 Overlay 与深色模式渲染
-│   │   ├── TranslationCache.kt            # 按艺人隔离的异步批量本地缓存
-│   │   ├── TranslationClient.kt           # Responses API 流式请求与 Prompt 策略
-│   │   ├── TranslationTileService.kt      # Android 下拉状态栏快捷开关
-│   │   └── WeverseAccessibilityService.kt # 无障碍节点提取、过滤、拼接与调度
-│   ├── res/
-│   └── AndroidManifest.xml
-├── .github/workflows/                     # 自动构建 APK 与版本发布 CI
-├── LICENSE
-└── README*.md
-```
-
-</details>
-
-<details>
-<summary><b>当前限制与后续计划</b></summary>
-
-**当前限制**
-- 依赖 Weverse 页面暴露的无障碍文本节点，无文本节点的消息会被跳过。
-- 超长中文译文会自动缩小字号以适配原气泡尺寸。
-- 极短且强依赖缺失上下文的句子、最新粉圈梗仍可能存在歧义。
-- 目前仅针对「韩文 → 简体中文」优化；开发阶段使用 Debug 签名。
-
-**后续计划**
-- 配置固定 Release 签名密钥，方便无缝覆盖升级。
-- 支持更多目标语言。
-
-</details>
-
-<details>
-<summary><b>版本更新记录（v0.4.0 – v0.5.6）</b></summary>
-
-- **v0.5.6**：新增 Google Gemini API Key 翻译引擎（AI Studio 一键粘贴、自动优选 Flash 模型、首页随时在 ChatGPT / Gemini 间切换）。
-- **v0.5.5**：修复切换艺人请求竞态、非韩文艺人名识别、右侧用户韩文消息过滤与 OAuth 并发刷新问题；新增失败退避、单容器深色模式 Overlay、后台批量落盘缓存、按需省电轮询与下拉快捷开关；补充 MIT 协议。
-- **v0.5.4**：加入跨气泡语义拼接、最近气泡重译、艺人名辅助玩词识别与按艺人隔离缓存。
-- **v0.5.3**：上下文限定为艺人侧韩文，保守人名判断，并使旧版本错误缓存失效。
-- **v0.5.2**：移除 Weverse 内「译 / 原」浮钮与单气泡切换，精简交互。
-- **v0.5.1**：彻底移除 OCR 和截屏链路。
-- **v0.5.0**：引入上下文翻译、本地持久缓存与交互优化。
-- **v0.4.0**：从底部面板/独立卡片升级为原气泡区域内嵌 Overlay。
-
-</details>
 
 ---
 

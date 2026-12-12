@@ -8,7 +8,7 @@ Accessibility Text Extraction · Cross-Bubble Context · Inline Bubble Overlay
 
 [![Release](https://img.shields.io/github/v/release/Tracywu1/weverse-translator?style=flat-square&label=version)](https://github.com/Tracywu1/weverse-translator/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#quick-start)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Zero%20Deps-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#more-details)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Zero%20Deps-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#how-it-works--privacy)
 [![License](https://img.shields.io/github/license/Tracywu1/weverse-translator?style=flat-square)](LICENSE)
 
 [简体中文](README.md) · **English**
@@ -88,63 +88,6 @@ Visible Weverse DM nodes (co.benx.weverse)
 | **Custom servers** | None — all requests go directly from device to OpenAI or Google |
 
 > Android accessibility permission is powerful. Review the source code and release provenance before installing third-party APKs.
-
----
-
-## More Details
-
-<details>
-<summary><b>Project Structure</b></summary>
-
-```text
-.
-├── app/src/main/
-│   ├── java/com/cc/weversetranslator/
-│   │   ├── AppPrefs.kt                    # Local settings and credential storage
-│   │   ├── MainActivity.kt                # Login flow, status dashboard, test translation
-│   │   ├── OpenAiAuth.kt                  # ChatGPT OAuth2 PKCE + JWKS verification & refresh
-│   │   ├── OverlayController.kt           # Single-container inline overlay with dark mode
-│   │   ├── TranslationCache.kt            # Artist-scoped async batched local cache
-│   │   ├── TranslationClient.kt           # Streaming Responses API client & prompt rules
-│   │   ├── TranslationTileService.kt      # Android Quick Settings tile
-│   │   └── WeverseAccessibilityService.kt # Node extraction, filtering, stitching & scheduling
-│   ├── res/
-│   └── AndroidManifest.xml
-├── .github/workflows/                     # CI APK builds and automated releases
-├── LICENSE
-└── README*.md
-```
-
-</details>
-
-<details>
-<summary><b>Current Limitations & Roadmap</b></summary>
-
-**Limitations**
-- Relies on accessibility text nodes exposed by Weverse; messages without accessible text are skipped.
-- Very long Chinese translations shrink font size automatically to fit the source bubble.
-- Extremely short lines or brand-new fandom slang can still be ambiguous without missing dialogue.
-- Currently tuned for Korean → Simplified Chinese; development builds use debug signing.
-
-**Roadmap**
-- Release signing key for seamless in-place upgrades.
-- Additional target languages.
-
-</details>
-
-<details>
-<summary><b>Changelog (v0.4.0 – v0.5.6)</b></summary>
-
-- **v0.5.6**: Added Google Gemini API Key translation engine with one-tap clipboard paste, automatic Flash model selection, and instant switching between ChatGPT and Gemini on the home screen.
-- **v0.5.5**: Fixed artist-switch request race, non-Hangul artist name extraction, right-aligned user bubble filtering, and OAuth refresh locking; added error backoff, single-container dark-mode overlay, async batched cache writes, on-demand watchdog, Quick Settings tile, and MIT license.
-- **v0.5.4**: Added cross-bubble semantic stitching, recent-bubble retranslation, artist-name-assisted wordplay handling, and artist-scoped cache.
-- **v0.5.3**: Restricted context to artist-side Korean, made proper-name handling conservative, and invalidated stale cache entries.
-- **v0.5.2**: Removed in-Weverse toggle buttons for simpler UX.
-- **v0.5.1**: Removed OCR and screenshot fallback paths.
-- **v0.5.0**: Added context-aware translation and persistent local cache.
-- **v0.4.0**: Replaced bottom panel / standalone cards with inline bubble overlays.
-
-</details>
 
 ---
 
