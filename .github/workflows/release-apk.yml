@@ -48,7 +48,7 @@ jobs:
         run: |
           TAG="v${VERSION}"
           ASSET="WeverseTranslator-v${VERSION}.apk"
-          NOTES="Android APK for Weverse DM Korean → Simplified Chinese translation. Uses ChatGPT plan authorization, artist-side Korean context, AccessibilityService text extraction, conservative proper-name handling, and local translation caching. No OCR and no screen capture."
+          NOTES="Android APK for Weverse DM Korean → Simplified Chinese translation. Supports both ChatGPT plan authorization and Google AI Studio Gemini API Key, with artist-side Korean context, cross-bubble stitching, dark-mode inline overlay, Quick Settings tile, and local translation caching. No OCR and no screen capture."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --clobber
             gh release edit "$TAG" --title "Weverse Translator $TAG" --notes "$NOTES"

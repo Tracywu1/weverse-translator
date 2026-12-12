@@ -23,12 +23,14 @@ Accessibility Text Extraction · Cross-Bubble Context · Inline Bubble Overlay
 
 ### ⬇ Download
 
-- **Latest APK**: [**WeverseTranslator v0.5.5 APK**](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
+- **Latest APK**: [**WeverseTranslator v0.5.6 APK**](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.6/WeverseTranslator-v0.5.6.apk)
 - **All Releases**: [GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases)
 
 ### Setup
 
-1. **Install & Sign in**: Open the app and tap **Continue with ChatGPT** to authorize an eligible ChatGPT Plus / Pro plan (no API key required).
+1. **Install & Choose Engine**: Open the app and set up either provider:
+   - **ChatGPT Plan**: Tap **Continue with ChatGPT** to authorize an eligible Plus / Pro account (no API key required).
+   - **Gemini API**: Switch the engine to **Gemini API**, copy an API key from [Google AI Studio](https://aistudio.google.com/apikey), and tap **一键粘贴并保存** (one-tap paste & save).
 2. **Enable Accessibility**: Tap **Open Accessibility settings** and turn on **Weverse DM 翻译**.
 3. **Start Translating**: Return to the app to verify all checks show `✓`, then open a Weverse DM chat.
 4. **Pause Anytime**: Toggle live translation from the home screen, or add the **Weverse 翻译** Quick Settings tile from Android's notification shade.
@@ -43,7 +45,7 @@ Accessibility Text Extraction · Cross-Bubble Context · Inline Bubble Overlay
 - **Cross-bubble semantic stitching**: Idols often split one sentence across 2–3 short bubbles. Adjacent bubbles are interpreted together before being mapped back to the original bubble count, and recent short bubbles are retranslated when a follow-up completes the thought.
 - **Wordplay & slang reconstruction**: Uses the current artist name (Korean or English/alphanumeric) and nearby keywords to catch puns, visual substitutions, blends, and role-play jokes—recreating them in Chinese when possible or adding a brief gloss when needed.
 - **Artist-only context & conservative names**: Excludes user replies from context and avoids turning ordinary Korean words into invented person names without clear evidence.
-- **Sol model preference & error backoff**: Prefers available **Sol** models with automatic fallback, and backs off automatically on rate-limit, auth, or network errors.
+- **Dual-engine support & error backoff**: Switch seamlessly between **ChatGPT Plus / Pro** (preferring Sol models) and **Google Gemini API Key** (automatically selecting the best available Flash model), with automatic backoff on rate-limit, auth, or network errors.
 
 ### 2. Native-Feeling Inline Overlay
 - **Direct bubble alignment**: Renders translations inside a single transparent overlay container aligned to each artist bubble—smooth while scrolling, with no bottom subtitle bar.
@@ -74,16 +76,16 @@ Accessibility Text Extraction · Cross-Bubble Context · Inline Bubble Overlay
 Visible Weverse DM nodes (co.benx.weverse)
   └─▶ Filter UI / sender names / timestamps / user replies / input box
         └─▶ Extract artist name + stitch latest 2–3 bubbles + artist-only context
-              └─▶ ChatGPT OAuth (PKCE) + Responses API (store: false)
+              └─▶ ChatGPT OAuth (PKCE) or Gemini API (AI Studio Key)
                     └─▶ Artist-scoped local cache ──▶ Single-container inline overlay
 ```
 
 | Data | Handling |
 | :--- | :--- |
-| **Sent to OpenAI** | Only selected artist-side Korean messages, current artist name, and recent artist-side Korean context (`store: false`) |
+| **Sent to AI provider** | Only selected artist-side Korean messages, current artist name, and recent artist-side Korean context, sent solely to your active provider (OpenAI `store: false` or Google Gemini) |
 | **Never captured / sent** | No screenshots, no OCR, no other apps, and no right-side user replies |
-| **Stored locally only** | ChatGPT OAuth credentials (app-private storage, `allowBackup="false"`) and cached longer translations |
-| **Custom servers** | None — all requests go directly from device to OpenAI |
+| **Stored locally only** | ChatGPT OAuth credentials / Gemini API Key (app-private storage, `allowBackup="false"`) and cached longer translations |
+| **Custom servers** | None — all requests go directly from device to OpenAI or Google |
 
 > Android accessibility permission is powerful. Review the source code and release provenance before installing third-party APKs.
 
@@ -131,8 +133,9 @@ Visible Weverse DM nodes (co.benx.weverse)
 </details>
 
 <details>
-<summary><b>Changelog (v0.4.0 – v0.5.5)</b></summary>
+<summary><b>Changelog (v0.4.0 – v0.5.6)</b></summary>
 
+- **v0.5.6**: Added Google Gemini API Key translation engine with one-tap clipboard paste, automatic Flash model selection, and instant switching between ChatGPT and Gemini on the home screen.
 - **v0.5.5**: Fixed artist-switch request race, non-Hangul artist name extraction, right-aligned user bubble filtering, and OAuth refresh locking; added error backoff, single-container dark-mode overlay, async batched cache writes, on-demand watchdog, Quick Settings tile, and MIT license.
 - **v0.5.4**: Added cross-bubble semantic stitching, recent-bubble retranslation, artist-name-assisted wordplay handling, and artist-scoped cache.
 - **v0.5.3**: Restricted context to artist-side Korean, made proper-name handling conservative, and invalidated stale cache entries.
