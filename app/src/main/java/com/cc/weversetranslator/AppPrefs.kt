@@ -18,14 +18,7 @@ object AppPrefs {
     private const val KEY_SAVED_AT = "saved_at"
     private const val KEY_MODEL = "model"
     private const val KEY_MODEL_NAME = "model_name"
-    const val KEY_PROVIDER = "provider"
-    const val KEY_GEMINI_API_KEY = "gemini_api_key"
-    private const val KEY_GEMINI_MODEL = "gemini_model"
-    private const val KEY_GEMINI_MODEL_NAME = "gemini_model_name"
     const val KEY_TRANSLATION_ENABLED = "translation_enabled"
-
-    const val PROVIDER_CHATGPT = "chatgpt"
-    const val PROVIDER_GEMINI = "gemini"
 
     fun hostId(context: Context): String {
         val prefs = prefs(context)
@@ -34,18 +27,6 @@ object AppPrefs {
         val created = "urn:uuid:${UUID.randomUUID()}"
         prefs.edit().putString(KEY_HOST_ID, created).apply()
         return created
-    }
-
-    fun provider(context: Context): String {
-        val saved = prefs(context).getString(KEY_PROVIDER, PROVIDER_CHATGPT)
-        return if (saved == PROVIDER_GEMINI) PROVIDER_GEMINI else PROVIDER_CHATGPT
-    }
-
-    fun isGeminiSelected(context: Context): Boolean = provider(context) == PROVIDER_GEMINI
-
-    fun setProvider(context: Context, provider: String) {
-        val normalized = if (provider == PROVIDER_GEMINI) PROVIDER_GEMINI else PROVIDER_CHATGPT
-        prefs(context).edit().putString(KEY_PROVIDER, normalized).apply()
     }
 
     fun clientId(context: Context) = prefs(context).getString(KEY_CLIENT_ID, "").orEmpty()
@@ -59,9 +40,6 @@ object AppPrefs {
     fun savedAt(context: Context) = prefs(context).getLong(KEY_SAVED_AT, 0L)
     fun model(context: Context) = prefs(context).getString(KEY_MODEL, "").orEmpty()
     fun modelName(context: Context) = prefs(context).getString(KEY_MODEL_NAME, "").orEmpty()
-    fun geminiApiKey(context: Context) = prefs(context).getString(KEY_GEMINI_API_KEY, "").orEmpty()
-    fun geminiModel(context: Context) = prefs(context).getString(KEY_GEMINI_MODEL, "").orEmpty()
-    fun geminiModelName(context: Context) = prefs(context).getString(KEY_GEMINI_MODEL_NAME, "").orEmpty()
     fun translationEnabled(context: Context) = prefs(context).getBoolean(KEY_TRANSLATION_ENABLED, true)
 
     fun setTranslationEnabled(context: Context, enabled: Boolean) {
@@ -86,11 +64,6 @@ object AppPrefs {
         clientId(context).isNotBlank() &&
             refreshToken(context).isNotBlank() &&
             scopes(context).split(' ').contains("chatgpt.tokens.use.direct")
-
-    fun hasGeminiAccess(context: Context): Boolean = geminiApiKey(context).isNotBlank()
-
-    fun isProviderReady(context: Context): Boolean =
-        if (isGeminiSelected(context)) hasGeminiAccess(context) else hasPlanAccess(context)
 
     fun saveTokens(
         context: Context,
@@ -145,34 +118,6 @@ object AppPrefs {
 
     fun clearModel(context: Context) {
         prefs(context).edit().remove(KEY_MODEL).remove(KEY_MODEL_NAME).apply()
-    }
-
-    fun saveGeminiApiKey(context: Context, apiKey: String) {
-        val cleaned = apiKey.trim()
-        prefs(context).edit()
-            .putString(KEY_GEMINI_API_KEY, cleaned)
-            .remove(KEY_GEMINI_MODEL)
-            .remove(KEY_GEMINI_MODEL_NAME)
-            .apply()
-    }
-
-    fun saveGeminiModel(context: Context, modelId: String, displayName: String) {
-        prefs(context).edit()
-            .putString(KEY_GEMINI_MODEL, modelId)
-            .putString(KEY_GEMINI_MODEL_NAME, displayName)
-            .apply()
-    }
-
-    fun clearGeminiModel(context: Context) {
-        prefs(context).edit().remove(KEY_GEMINI_MODEL).remove(KEY_GEMINI_MODEL_NAME).apply()
-    }
-
-    fun clearGeminiCredentials(context: Context) {
-        prefs(context).edit()
-            .remove(KEY_GEMINI_API_KEY)
-            .remove(KEY_GEMINI_MODEL)
-            .remove(KEY_GEMINI_MODEL_NAME)
-            .apply()
     }
 
     fun clearCredentials(context: Context) {

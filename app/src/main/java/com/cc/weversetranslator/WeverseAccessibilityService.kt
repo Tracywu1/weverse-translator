@@ -86,8 +86,8 @@ class WeverseAccessibilityService : AccessibilityService() {
     }
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when (key) {
-            AppPrefs.KEY_TRANSLATION_ENABLED -> mainHandler.post {
+        if (key == AppPrefs.KEY_TRANSLATION_ENABLED) {
+            mainHandler.post {
                 if (!AppPrefs.translationEnabled(this)) {
                     latestVisible = emptyList()
                     pendingTexts.clear()
@@ -96,13 +96,6 @@ class WeverseAccessibilityService : AccessibilityService() {
                     stopWatchdog()
                 } else {
                     resetBackoff()
-                    mainHandler.removeCallbacks(scanRunnable)
-                    mainHandler.post(scanRunnable)
-                }
-            }
-            AppPrefs.KEY_PROVIDER, AppPrefs.KEY_GEMINI_API_KEY -> mainHandler.post {
-                resetBackoff()
-                if (AppPrefs.translationEnabled(this)) {
                     mainHandler.removeCallbacks(scanRunnable)
                     mainHandler.post(scanRunnable)
                 }
@@ -238,13 +231,8 @@ class WeverseAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (!AppPrefs.isProviderReady(this)) {
-            val prompt = if (AppPrefs.isGeminiSelected(this)) {
-                "请先回翻译器粘贴 Gemini API Key"
-            } else {
-                "请先回翻译器使用 ChatGPT 登录"
-            }
-            overlay.showStatus(prompt)
+        if (!AppPrefs.hasPlanAccess(this)) {
+            overlay.showStatus("请先回翻译器使用 ChatGPT 登录")
             return
         }
 

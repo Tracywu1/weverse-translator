@@ -21,83 +21,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="支持 ChatGPT Plus / Pro 套餐或 Google AI Studio Gemini API Key 实时翻译。"
+            android:text="使用 ChatGPT Plus / Pro 套餐在线翻译，无需填写 API Key。"
             android:textSize="15sp" />
 
         <Button
-            android:id="@+id/buttonSwitchProvider"
+            android:id="@+id/buttonLogin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="当前引擎：ChatGPT 套餐（点击切换）" />
-
-        <LinearLayout
-            android:id="@+id/sectionChatGpt"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/buttonLogin"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Continue with ChatGPT" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/sectionGemini"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <EditText
-                android:id="@+id/editGeminiKey"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:autofillHints="password"
-                android:hint="粘贴 Google AI Studio API Key（AIza...）"
-                android:inputType="textPassword"
-                android:maxLines="1"
-                android:singleLine="true" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/buttonPasteGeminiKey"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="一键粘贴并保存" />
-
-                <Button
-                    android:id="@+id/buttonSaveGeminiKey"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="保存 Key" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/buttonGetGeminiKey"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="打开 AI Studio 获取免费 Key" />
-        </LinearLayout>
+            android:layout_marginTop="24dp"
+            android:text="Continue with ChatGPT" />
 
         <Button
             android:id="@+id/buttonTest"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="测试当前引擎翻译" />
+            android:text="测试套餐翻译" />
 
         <Button
             android:id="@+id/buttonToggleTranslation"
@@ -137,14 +75,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="使用提示：需要查看韩文原文时，可在本应用首页暂停实时翻译，或在下拉快捷设置中添加「Weverse 翻译」磁贴一键切换。"
+            android:text="使用提示：需要查看韩文原文时，可在本应用首页暂停实时翻译；重新开启后继续自动翻译。"
             android:textSize="13sp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="隐私说明：无障碍服务仅监听 Weverse 包名。翻译时，当前可见韩文和最近艺人侧上下文仅会发送到你当前选中的引擎（OpenAI 或 Google Gemini）。应用不截屏，也不进行 OCR。凭据与 API Key 仅保存在本应用私有存储中。"
+            android:text="隐私说明：无障碍服务仅监听 Weverse 包名。翻译时，当前可见韩文和最近上下文会发送到 OpenAI。应用不截屏，也不进行 OCR。ChatGPT OAuth 凭据保存在本应用私有存储中。"
             android:textSize="13sp" />
 
     </LinearLayout>

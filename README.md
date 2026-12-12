@@ -23,14 +23,12 @@
 
 ### ⬇ 下载安装包
 
-- **最新版本**：[**WeverseTranslator v0.5.6 APK**](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.6/WeverseTranslator-v0.5.6.apk)
+- **最新版本**：[**WeverseTranslator v0.5.5 APK**](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
 - **历史版本**：[GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases)
 
 ### 上手步骤
 
-1. **安装并配置引擎**：打开应用，二选一完成配置：
-   - **ChatGPT 套餐**：点击 **Continue with ChatGPT** 完成 Plus / Pro 授权（无需 API Key）。
-   - **Gemini API**：点击切换引擎到 **Gemini API**，从 [Google AI Studio](https://aistudio.google.com/apikey) 复制免费 API Key 后点击 **「一键粘贴并保存」**。
+1. **安装并登录**：安装 APK，打开应用点击 **Continue with ChatGPT** 完成符合条件的 ChatGPT 套餐授权（无需填写 API Key）。
 2. **开启无障碍**：点击「打开无障碍设置」，启用 **Weverse DM 翻译** 服务。
 3. **开始使用**：返回应用确认状态均为 `✓`，打开 Weverse 进入 DM 对话即可自动翻译。
 4. **随时开关**：可在应用首页切换「实时翻译」，或在 Android 下拉快捷设置面板添加 **「Weverse 翻译」** 磁贴一键暂停/恢复。
@@ -45,7 +43,7 @@
 - **跨气泡语义拼接**：艺人常把一句话拆成 2～3 条短气泡发送，工具会先合并理解语义再按原气泡数量拆回中文，并在后续气泡到达时自动重译最近短句。
 - **玩词与粉圈梗重建**：结合当前艺人名（支持韩文及英文/数字艺名）与前后关键词识别谐音、字形替换、合成词和角色设定；能在中文里重现的优先重现，否则给极短中文括注。
 - **纯艺人侧上下文 & 保守人名**：仅使用艺人侧连续韩文作为上下文，排除用户回复；缺少明确人物依据时不擅自把普通词译成人名。
-- **双引擎自由切换**：同时支持 **ChatGPT Plus / Pro 套餐**（优先 Sol 模型）和 **Google Gemini API Key**（自动优选可用 Flash 模型），失败时自动分级退避，避免无效刷接口。
+- **优先 Sol 模型**：自动选择可用的 **Sol** 模型并在不可用时回退，翻译失败自动分级退避，避免无效刷接口。
 
 ### 2. 原位覆盖阅读体验
 - **原气泡对齐渲染**：通过单容器悬浮窗将译文直接盖在对应艺人气泡位置，滚动跟手，无遮挡底部字幕条。
@@ -76,16 +74,16 @@
 Weverse DM 可见节点 (co.benx.weverse)
   └─▶ 过滤 UI / 昵称 / 时间 / 用户消息 / 输入框
         └─▶ 提取艺人名 + 最近 2~3 条跨气泡拼接 + 艺人侧上下文
-              └─▶ ChatGPT OAuth (PKCE) 或 Gemini API (AI Studio Key)
+              └─▶ ChatGPT OAuth (PKCE) + Responses API (store: false)
                     └─▶ 分层本地缓存 (按艺人隔离) ──▶ 单容器原气泡覆盖渲染
 ```
 
 | 数据项 | 去向与处理方式 |
 | :--- | :--- |
-| **发送到 AI 服务** | 仅当前待翻译的艺人侧韩文、聊天对象名称及最近艺人侧韩文上下文，仅发往你当前选中的引擎（OpenAI `store: false` 或 Google Gemini） |
+| **发送到 OpenAI** | 仅当前待翻译的艺人侧韩文、聊天对象名称及最近艺人侧韩文上下文（请求开启 `store: false`） |
 | **绝不采集 / 不发送** | 不截屏、不做 OCR、不读取其他 App、不发送右侧用户回复 |
-| **仅保存在本机** | ChatGPT OAuth 凭据 / Gemini API Key（应用私有存储，`allowBackup="false"`）与较长句子的本地译文缓存 |
-| **第三方服务器** | 无自建云端数据库或中转翻译服务，流量直连 OpenAI / Google 官方接口 |
+| **仅保存在本机** | ChatGPT OAuth 凭据（应用私有存储，`allowBackup="false"`）与较长句子的本地译文缓存 |
+| **第三方服务器** | 无自建云端数据库或中转翻译服务，流量直连 OpenAI 官方接口 |
 
 > Android 无障碍权限能力较强，安装第三方 APK 前建议先核对源码与 Release 来源。
 
