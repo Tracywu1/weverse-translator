@@ -1,176 +1,151 @@
+<div align="center">
+
 # Weverse DM Translator
 
-<p align="center">
-  <a href="README.md"><b>简体中文</b></a> · <a href="README.en.md">English</a>
-</p>
+**面向 Android 的 Weverse DM 实时韩中翻译工具**
 
-一个面向 Android 的 Weverse DM 实时韩中翻译工具。它通过 Android `AccessibilityService` 读取 Weverse 当前可见的韩文消息，使用 ChatGPT 在线翻译，并将简体中文直接覆盖到对应的艺人消息气泡区域。
+无障碍文本读取 · 跨气泡上下文理解 · 原气泡覆盖渲染
 
-> 非官方项目。本项目与 Weverse、HYBE、OpenAI 均无隶属、赞助或官方合作关系。
+[![Release](https://img.shields.io/github/v/release/Tracywu1/weverse-translator?style=flat-square&label=version)](https://github.com/Tracywu1/weverse-translator/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#快速开始)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Zero%20Deps-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#更多信息)
+[![License](https://img.shields.io/github/license/Tracywu1/weverse-translator?style=flat-square)](LICENSE)
 
-## 直接下载
+**简体中文** · [English](README.en.md)
 
-### [⬇ 下载 WeverseTranslator v0.5.5 APK](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
+</div>
 
-也可以前往 [GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases) 查看版本记录。
+> **免责声明**：非官方个人工具项目，与 Weverse、HYBE、OpenAI 均无隶属、赞助或官方合作关系。
 
-当前版本：**v0.5.5**
+---
 
-## 主要功能
+## 快速开始
 
-- Weverse DM 可见韩文实时翻译为简体中文
-- 使用 `Continue with ChatGPT` 登录符合条件的 ChatGPT Plus / Pro 账号
-- App 内无需填写 API Key
-- 翻译模型优先选择 **Sol**，不可用时自动回退
-- 只使用**艺人侧连续韩文消息**作为翻译上下文，不读取右侧用户中文回复作为上下文
-- **跨气泡语义拼接**：相邻两三条短消息会先作为一个完整语义单元理解，再按原气泡数量拆回中文
-- 后一个气泡到来时，最近的短气泡可以重新翻译，避免把一句完整话错误切成多个独立句子
-- **玩词 / 造词优化**：结合艺人名、昵称、前后关键词识别谐音、字形替换、合成词、昵称变体和临时梗
-- 能在中文里重现的梗优先重现；无法完整重现时给出简短、可理解的中文解释，而不是直接丢未解释韩文
-- 人名、昵称识别采用更保守策略，降低把普通词误判成人名的概率
-- 翻译请求进行时，新消息会继续进入待翻译队列
-- 较长且稳定的成功译文会缓存到本机，减少重复请求
-- 短句不跨重启持久缓存，并按艺人隔离缓存，降低不同语境或不同聊天对象复用旧译文的问题
-- 自动过滤发送者昵称、右对齐用户消息、时间戳/日期条、输入框文本及部分非消息韩文 UI 文本
-- 支持非韩文（英文/数字）艺人名的聊天对象识别与上下文隔离
-- 中文通过单容器 Overlay 直接覆盖在原艺人消息区域，支持系统深色模式配色，不使用底部字幕面板
-- Overlay 会跟随原消息位置更新，离开 Weverse 后自动停止后台轮询
-- 支持在系统下拉通知栏添加「Weverse 翻译」快捷开关（Quick Settings Tile），随时暂停或恢复实时翻译
-- 首页提供 ChatGPT、无障碍服务、Weverse 检测和实时翻译状态
-- 翻译请求使用 `store: false`
-- 纯文本无障碍读取，不截屏，不使用 OCR
+### ⬇ 下载安装包
 
-## 使用方法
+- **最新版本**：[**WeverseTranslator v0.5.5 APK**](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
+- **历史版本**：[GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases)
 
-1. 下载并安装上面的 APK。
-2. 打开 **Weverse DM Translator**。
-3. 点击 **Continue with ChatGPT**，完成 ChatGPT 套餐授权。
-4. 点击「打开无障碍设置」。
-5. 开启 **Weverse DM 翻译** 无障碍服务。
-6. 返回 App，确认 ChatGPT、无障碍服务和 Weverse 状态正常。
-7. 打开 Weverse，进入 DM 页面。
-8. 当前可见的韩文消息会自动翻译并显示中文。
+### 上手步骤
 
-如果想暂时停止翻译，可回到 App 首页关闭「实时翻译」，或在 Android 下拉快捷设置面板中添加「Weverse 翻译」磁贴一键切换。
+1. **安装并登录**：安装 APK，打开应用点击 **Continue with ChatGPT** 完成符合条件的 ChatGPT Plus / Pro 套餐授权（无需填写 API Key）。
+2. **开启无障碍**：点击「打开无障碍设置」，启用 **Weverse DM 翻译** 服务。
+3. **开始使用**：返回应用确认状态均为 `✓`，打开 Weverse 进入 DM 对话即可自动翻译。
+4. **随时开关**：可在应用首页切换「实时翻译」，或在 Android 下拉快捷设置面板添加 **「Weverse 翻译」** 磁贴一键暂停/恢复。
 
-> Android 在卸载 App 后会清除无障碍授权和本机登录数据。如果先卸载旧版再安装新版，需要重新进行 ChatGPT 授权和无障碍授权。
+> **升级提示**：Android 卸载应用会清空无障碍授权与本机登录态；若从不同签名版本覆盖失败需要卸载重装，重装后重新授权一次即可。
 
-## 工作原理
+---
 
-```text
-Weverse DM 页面
-      ↓
-Android AccessibilityService
-      ↓
-读取可见韩文 + 屏幕位置 + 当前聊天对象名称
-      ↓
-过滤发送者昵称 / UI 文本
-      ↓
-最近 2～3 个气泡语义拼接 + 艺人侧韩文上下文
-      ↓
-ChatGPT OAuth + Responses API
-      ↓
-自然中文翻译 / 玩词重建
-      ↓
-按原气泡数量拆回译文
-      ↓
-本地翻译缓存
-      ↓
-将中文 Overlay 对齐到原消息区域
-```
+## 核心特性
 
-无障碍服务仅限定监听 Weverse Android 包名：
+### 1. 针对偶像 DM 优化的语境翻译
+- **跨气泡语义拼接**：艺人常把一句话拆成 2～3 条短气泡发送，工具会先合并理解语义再按原气泡数量拆回中文，并在后续气泡到达时自动重译最近短句。
+- **玩词与粉圈梗重建**：结合当前艺人名（支持韩文及英文/数字艺名）与前后关键词识别谐音、字形替换、合成词和角色设定；能在中文里重现的优先重现，否则给极短中文括注。
+- **纯艺人侧上下文 & 保守人名**：仅使用艺人侧连续韩文作为上下文，排除用户回复；缺少明确人物依据时不擅自把普通词译成人名。
+- **优先 Sol 模型**：自动选择可用的 **Sol** 模型并在不可用时回退，翻译失败自动分级退避，避免无效刷接口。
+
+### 2. 原位覆盖阅读体验
+- **原气泡对齐渲染**：通过单容器悬浮窗将译文直接盖在对应艺人气泡位置，滚动跟手，无遮挡底部字幕条。
+- **深浅色模式自适应**：自动跟随系统浅色 / 深色主题切换气泡配色。
+- **精准过滤噪音**：自动跳过顶部标题、发送者昵称、右对齐用户消息、韩文时间戳/日期分隔条以及底部输入框内容。
+
+### 3. 轻量、省电与隐私边界
+- **零截屏、零 OCR**：仅通过 Android `AccessibilityService` 读取可见文本节点，且严格限定包名 `co.benx.weverse`。
+- **按需休眠 & 分层缓存**：离开 Weverse 自动隐藏并停止轮询；较长译文按艺人隔离异步缓存于本机，短句不跨重启复用。
+- **极简架构**：纯 Android 原生 API 与 Kotlin 实现，无第三方依赖、无自建后端服务器。
+
+---
+
+## 翻译策略示例
+
+| 场景 | 原文特征 | 处理方式 |
+| :--- | :--- | :--- |
+| **跨气泡拆句** | `근데 내여자야` + `졸릴때 잠깨는법 좀` | 先整体理解再拆回：`但是，我的女孩呀，` / `困的时候有没有什么醒困的方法？` |
+| **玩词 / 造词** | 艺人名含 `명`，附近出现 `코알라` → `띵알라` | 结合艺人名与上下文保留梗关系（如译作 `明考拉`），不机械音译 |
+| **多义词 / 人名** | 如 `수정` 等既像姓名又像普通词的形式 | 优先按句法与当前话题理解，避免凭空脑补具体人名 |
+| **语气与角色梗** | `ㅋㅋ`、`ㅎㅎ`、`ㅠㅠ`、猫/狗设定、撒娇称呼 | 尽量还原原有亲密感与语气，不自行添油加醋 |
+
+---
+
+## 工作原理与隐私说明
 
 ```text
-co.benx.weverse
+Weverse DM 可见节点 (co.benx.weverse)
+  └─▶ 过滤 UI / 昵称 / 时间 / 用户消息 / 输入框
+        └─▶ 提取艺人名 + 最近 2~3 条跨气泡拼接 + 艺人侧上下文
+              └─▶ ChatGPT OAuth (PKCE) + Responses API (store: false)
+                    └─▶ 分层本地缓存 (按艺人隔离) ──▶ 单容器原气泡覆盖渲染
 ```
 
-## 翻译策略
+| 数据项 | 去向与处理方式 |
+| :--- | :--- |
+| **发送到 OpenAI** | 仅当前待翻译的艺人侧韩文、聊天对象名称及最近艺人侧韩文上下文（请求开启 `store: false`） |
+| **绝不采集 / 不发送** | 不截屏、不做 OCR、不读取其他 App、不发送右侧用户回复 |
+| **仅保存在本机** | ChatGPT OAuth 凭据（应用私有存储，`allowBackup="false"`）与较长句子的本地译文缓存 |
+| **第三方服务器** | 无自建云端数据库或中转翻译服务，流量直连 OpenAI 官方接口 |
 
-当前翻译逻辑针对偶像私信场景进行了专门调整：
+> Android 无障碍权限能力较强，安装第三方 APK 前建议先核对源码与 Release 来源。
 
-- **气泡边界不等于句子边界**。连续短气泡先整体理解，再逐气泡输出
-- 允许前一个译文以逗号、称呼或未完成短语结尾，让下一条自然接上
-- 例如 `근데 내여자야` + `졸릴때 잠깨는법 좀` 在语境合适时可以译成：
-  - `但是，我的女孩呀，`
-  - `困的时候有没有什么醒困的方法？`
-- 不把右侧用户中文回复作为上下文
-- 根据艺人侧上下文还原韩语里常省略的主语、指代和语气
-- 遇到谐音、字形替换、合成词、昵称变体时，会结合当前艺人名和附近关键词判断词源
-- 类似 `명 / 띵 + 코알라 → 띵알라` 这种玩词，如果上下文足够明确，会优先翻成能看出梗关系的中文，而不是机械音译
-- 梗无法完全重现时，使用极短中文解释兜底，让用户仍然能看懂
-- 人名判断采用保守策略，缺少明确人物证据时优先按普通词和句法理解
-- 对 `수정` 这类可能同时像普通词和人名的形式，优先依据句法和当前话题判断，避免擅自翻成具体人名
-- 保留猫 / 狗等角色梗、聊天语气和称呼
-- 保留 `ㅋㅋ`、`ㅎㅎ`、`ㅠㅠ`、emoji、撒娇感和调侃语气
-- 避免自行增加原文中没有的人名、人物关系、暧昧程度或事实
+---
 
-## 隐私说明
+## 更多信息
 
-- 无障碍服务只监听 Weverse 包名
-- 只有用于翻译的艺人侧韩文、聊天对象名称和最近艺人侧韩文上下文会发送到 OpenAI
-- 右侧用户中文回复不作为翻译上下文发送
-- 翻译请求使用 `store: false`
-- ChatGPT OAuth 凭据保存在 App 私有存储中
-- 成功译文缓存在本机
-- App 不截取屏幕
-- App 不使用 OCR
-- 本项目没有自建云端数据库或中转翻译服务器
-
-Android 无障碍权限能力较强。安装来自第三方的 APK 前，建议先检查对应源码和发布来源。
-
-## 当前限制
-
-- 消息提取依赖 Weverse 当前页面向 Android 暴露的无障碍文本节点
-- 如果某条消息本身没有可访问文本，本版本会跳过该条消息
-- 很长的中文译文可能需要自动缩小字号以适配原消息区域
-- 极短且高度依赖缺失对话的信息仍可能存在歧义
-- 很新的粉圈内部梗仍可能需要后续继续补充翻译规则
-- 当前仅针对韩文 → 简体中文进行优化
-- 开发阶段 APK 使用 Debug 签名，某些情况下更新安装可能需要先卸载旧版
-
-## 项目结构
+<details>
+<summary><b>项目结构</b></summary>
 
 ```text
 .
-├── app/
-│   └── src/main/
-│       ├── java/com/cc/weversetranslator/
-│       │   ├── AppPrefs.kt
-│       │   ├── MainActivity.kt
-│       │   ├── OpenAiAuth.kt
-│       │   ├── OverlayController.kt
-│       │   ├── TranslationCache.kt
-│       │   ├── TranslationClient.kt
-│       │   ├── TranslationTileService.kt
-│       │   └── WeverseAccessibilityService.kt
-│       └── res/
-├── .github/workflows/
-└── README.*
+├── app/src/main/
+│   ├── java/com/cc/weversetranslator/
+│   │   ├── AppPrefs.kt                    # 本地设置与凭据存储
+│   │   ├── MainActivity.kt                # 登录授权、状态页与测试翻译
+│   │   ├── OpenAiAuth.kt                  # ChatGPT OAuth2 PKCE + JWKS 验签与续期
+│   │   ├── OverlayController.kt           # 单容器原气泡 Overlay 与深色模式渲染
+│   │   ├── TranslationCache.kt            # 按艺人隔离的异步批量本地缓存
+│   │   ├── TranslationClient.kt           # Responses API 流式请求与 Prompt 策略
+│   │   ├── TranslationTileService.kt      # Android 下拉状态栏快捷开关
+│   │   └── WeverseAccessibilityService.kt # 无障碍节点提取、过滤、拼接与调度
+│   ├── res/
+│   └── AndroidManifest.xml
+├── .github/workflows/                     # 自动构建 APK 与版本发布 CI
+├── LICENSE
+└── README*.md
 ```
 
-## 后续计划
+</details>
 
-- Release 正式签名
-- 更多目标语言
+<details>
+<summary><b>当前限制与后续计划</b></summary>
 
-## 版本演进
+**当前限制**
+- 依赖 Weverse 页面暴露的无障碍文本节点，无文本节点的消息会被跳过。
+- 超长中文译文会自动缩小字号以适配原气泡尺寸。
+- 极短且强依赖缺失上下文的句子、最新粉圈梗仍可能存在歧义。
+- 目前仅针对「韩文 → 简体中文」优化；开发阶段使用 Debug 签名。
 
-1. 底部翻译面板
-2. 独立白色翻译卡片
-3. 自适应长文本卡片
-4. v0.4.0：气泡区域内嵌 Overlay
-5. v0.5.0：上下文翻译、持久缓存和交互优化
-6. v0.5.1：移除 OCR 和截屏链路
-7. v0.5.2：移除 Weverse 内「译 / 原」和单气泡切换
-8. v0.5.3：上下文限定为艺人侧韩文，人名判断更保守，并使旧错误缓存失效
-9. v0.5.4：加入跨气泡语义拼接、最近气泡重译、艺人名辅助玩词识别和按艺人隔离缓存
-10. v0.5.5：修复切换艺人竞态、非韩文艺人名识别、右侧用户韩文消息过滤与 OAuth 并发刷新问题；增加失败退避、单容器深色模式 Overlay、后台批量落盘缓存、按需省电轮询和下拉快捷开关
+**后续计划**
+- 配置固定 Release 签名密钥，方便无缝覆盖升级。
+- 支持更多目标语言。
 
-## 许可证
+</details>
 
-本项目基于 [MIT License](LICENSE) 开源。
+<details>
+<summary><b>版本更新记录（v0.4.0 – v0.5.5）</b></summary>
 
-## 免责声明
+- **v0.5.5**：修复切换艺人请求竞态、非韩文艺人名识别、右侧用户韩文消息过滤与 OAuth 并发刷新问题；新增失败退避、单容器深色模式 Overlay、后台批量落盘缓存、按需省电轮询与下拉快捷开关；补充 MIT 协议。
+- **v0.5.4**：加入跨气泡语义拼接、最近气泡重译、艺人名辅助玩词识别与按艺人隔离缓存。
+- **v0.5.3**：上下文限定为艺人侧韩文，保守人名判断，并使旧版本错误缓存失效。
+- **v0.5.2**：移除 Weverse 内「译 / 原」浮钮与单气泡切换，精简交互。
+- **v0.5.1**：彻底移除 OCR 和截屏链路。
+- **v0.5.0**：引入上下文翻译、本地持久缓存与交互优化。
+- **v0.4.0**：从底部面板/独立卡片升级为原气泡区域内嵌 Overlay。
 
-Weverse DM 内容可能受 Weverse 自身条款和内容使用规则约束。用户需自行负责对 DM 内容的访问、处理、存储和分享方式。本仓库定位为个人翻译辅助工具和开发项目。
+</details>
+
+---
+
+## 许可与声明
+
+- 本项目基于 [MIT License](LICENSE) 开源。
+- Weverse DM 内容可能受 Weverse 平台条款约束，请用户自行负责相关内容的访问、处理与使用方式。

@@ -1,175 +1,151 @@
+<div align="center">
+
 # Weverse DM Translator
 
-<p align="center">
-  <a href="README.md">简体中文</a> · <a href="README.en.md"><b>English</b></a>
-</p>
+**Real-time Korean → Simplified Chinese translator for Weverse DM on Android**
 
-An Android utility for real-time Korean → Simplified Chinese translation in Weverse DM. It reads Korean messages exposed by Weverse through Android `AccessibilityService`, translates them online with ChatGPT, and renders Chinese directly over the corresponding artist-message area.
+Accessibility Text Extraction · Cross-Bubble Context · Inline Bubble Overlay
 
-> Unofficial project. This project is not affiliated with, endorsed by, or sponsored by Weverse, HYBE, or OpenAI.
+[![Release](https://img.shields.io/github/v/release/Tracywu1/weverse-translator?style=flat-square&label=version)](https://github.com/Tracywu1/weverse-translator/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#quick-start)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Zero%20Deps-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#more-details)
+[![License](https://img.shields.io/github/license/Tracywu1/weverse-translator?style=flat-square)](LICENSE)
 
-## Download
+[简体中文](README.md) · **English**
 
-### [⬇ Download WeverseTranslator v0.5.5 APK](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
+</div>
 
-You can also visit [GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases) for version history.
+> **Disclaimer**: Unofficial personal utility. Not affiliated with, endorsed by, or sponsored by Weverse, HYBE, or OpenAI.
 
-Current version: **v0.5.5**
+---
 
-## Features
+## Quick Start
 
-- Real-time Korean → Simplified Chinese translation for visible Weverse DM messages
-- `Continue with ChatGPT` login for eligible ChatGPT Plus / Pro accounts
-- No API key field in the app
-- Prefers a **Sol** model for translation quality and falls back when needed
-- Uses only consecutive **artist-side Korean messages** as translation context; the user's Chinese replies are excluded
-- **Cross-bubble semantic stitching**: two or three adjacent short bubbles are first interpreted as one semantic unit, then mapped back to the original bubble count
-- When a new bubble completes the previous fragment, the recent short bubbles can be retranslated instead of being frozen as independent sentences
-- **Wordplay / coined-word handling** using the artist name, nearby keywords and preceding bubbles to infer puns, visual substitutions, blends, nickname variants and temporary jokes
-- Recreates a wordplay relationship in Chinese when possible; otherwise gives a concise understandable Chinese explanation rather than dumping unexplained Korean
-- More conservative proper-name detection to reduce false person-name interpretations
-- Queues new messages while another translation request is running
-- Persists longer, stable translations locally to reduce repeated requests
-- Short messages are not persisted across restarts, and cache entries are namespaced by artist to reduce stale cross-context reuse
-- Filters sender names, right-aligned user bubbles, timestamps/date dividers, editable input boxes and non-message Korean UI text
-- Supports non-Hangul (English/alphanumeric) artist names for context isolation and wordplay inference
-- Renders Chinese through a single-window overlay over artist messages with dark-mode color support instead of a bottom subtitle panel
-- Keeps overlays aligned while scrolling and pauses background polling when leaving Weverse
-- Includes an Android Quick Settings Tile (**Weverse 翻译**) to toggle live translation directly from the notification shade
-- Main screen status indicators for ChatGPT, AccessibilityService, Weverse detection and translation state
-- Translation requests use `store: false`
-- Text-only accessibility extraction: no screenshots and no OCR
+### ⬇ Download
 
-## How to use
+- **Latest APK**: [**WeverseTranslator v0.5.5 APK**](https://github.com/Tracywu1/weverse-translator/releases/download/v0.5.5/WeverseTranslator-v0.5.5.apk)
+- **All Releases**: [GitHub Releases](https://github.com/Tracywu1/weverse-translator/releases)
 
-1. Download and install the APK above.
-2. Open **Weverse DM Translator**.
-3. Tap **Continue with ChatGPT** and complete ChatGPT plan authorization.
-4. Tap **Open Accessibility settings**.
-5. Enable **Weverse DM 翻译**.
-6. Return to the app and confirm that ChatGPT, AccessibilityService and Weverse are detected correctly.
-7. Open Weverse and enter a DM conversation.
-8. Visible Korean messages will be translated automatically.
+### Setup
 
-To pause translation, return to the app home screen and switch off real-time translation, or add the **Weverse 翻译** Quick Settings tile from Android's notification shade to toggle it anytime.
+1. **Install & Sign in**: Open the app and tap **Continue with ChatGPT** to authorize an eligible ChatGPT Plus / Pro plan (no API key required).
+2. **Enable Accessibility**: Tap **Open Accessibility settings** and turn on **Weverse DM 翻译**.
+3. **Start Translating**: Return to the app to verify all checks show `✓`, then open a Weverse DM chat.
+4. **Pause Anytime**: Toggle live translation from the home screen, or add the **Weverse 翻译** Quick Settings tile from Android's notification shade.
 
-> Android clears accessibility permissions and local app data after uninstalling an app. If you uninstall an older build before installing a newer one, ChatGPT authorization and AccessibilityService permission need to be enabled again.
+> **Upgrade note**: Uninstalling an Android app clears its accessibility permission and local login data. If a debug-signed upgrade requires uninstalling first, sign in and re-enable accessibility after reinstalling.
 
-## How it works
+---
 
-```text
-Weverse DM screen
-      ↓
-Android AccessibilityService
-      ↓
-Read visible Korean + screen bounds + current artist name
-      ↓
-Filter sender names / UI text
-      ↓
-Stitch the latest 2–3 bubbles + recent artist-side Korean context
-      ↓
-ChatGPT OAuth + Responses API
-      ↓
-Natural Chinese translation / wordplay reconstruction
-      ↓
-Map the result back to the original bubble count
-      ↓
-Local translation cache
-      ↓
-Render Chinese overlay on the source message area
-```
+## Key Features
 
-The accessibility service is restricted to the Weverse Android package:
+### 1. Context-Aware Idol DM Translation
+- **Cross-bubble semantic stitching**: Idols often split one sentence across 2–3 short bubbles. Adjacent bubbles are interpreted together before being mapped back to the original bubble count, and recent short bubbles are retranslated when a follow-up completes the thought.
+- **Wordplay & slang reconstruction**: Uses the current artist name (Korean or English/alphanumeric) and nearby keywords to catch puns, visual substitutions, blends, and role-play jokes—recreating them in Chinese when possible or adding a brief gloss when needed.
+- **Artist-only context & conservative names**: Excludes user replies from context and avoids turning ordinary Korean words into invented person names without clear evidence.
+- **Sol model preference & error backoff**: Prefers available **Sol** models with automatic fallback, and backs off automatically on rate-limit, auth, or network errors.
+
+### 2. Native-Feeling Inline Overlay
+- **Direct bubble alignment**: Renders translations inside a single transparent overlay container aligned to each artist bubble—smooth while scrolling, with no bottom subtitle bar.
+- **Dark mode aware**: Automatically adapts bubble colors to system light and dark themes.
+- **Noise filtering**: Automatically skips headers, sender names, right-aligned user bubbles, Korean timestamps/date dividers, and editable input fields.
+
+### 3. Lightweight & Privacy-Conscious
+- **No screenshots, no OCR**: Reads visible text nodes exclusively via Android `AccessibilityService`, restricted to `co.benx.weverse`.
+- **On-demand polling & scoped cache**: Stops background polling when leaving Weverse; persists longer translations asynchronously per artist while keeping short fragments session-only.
+- **Zero third-party dependencies**: Built purely with Kotlin and Android platform APIs, with no custom backend or relay server.
+
+---
+
+## Translation Examples
+
+| Case | Source Pattern | Behavior |
+| :--- | :--- | :--- |
+| **Split sentence** | `근데 내여자야` + `졸릴때 잠깨는법 좀` | Interpreted together, then split cleanly: `但是，我的女孩呀，` / `困的时候有没有什么醒困的方法？` |
+| **Wordplay / blend** | Artist name has `명` + nearby `코알라` → `띵알라` | Preserves the pun relationship (e.g. `明考拉`) instead of literal transliteration |
+| **Ambiguous name** | Words like `수정` (name or ordinary noun) | Resolved by syntax and topic first rather than guessing a person's name |
+| **Tone & persona** | `ㅋㅋ`, `ㅎㅎ`, `ㅠㅠ`, cat/dog jokes, pet names | Preserves original tone and intimacy without exaggerating facts or romance |
+
+---
+
+## How It Works & Privacy
 
 ```text
-co.benx.weverse
+Visible Weverse DM nodes (co.benx.weverse)
+  └─▶ Filter UI / sender names / timestamps / user replies / input box
+        └─▶ Extract artist name + stitch latest 2–3 bubbles + artist-only context
+              └─▶ ChatGPT OAuth (PKCE) + Responses API (store: false)
+                    └─▶ Artist-scoped local cache ──▶ Single-container inline overlay
 ```
 
-## Translation behavior
+| Data | Handling |
+| :--- | :--- |
+| **Sent to OpenAI** | Only selected artist-side Korean messages, current artist name, and recent artist-side Korean context (`store: false`) |
+| **Never captured / sent** | No screenshots, no OCR, no other apps, and no right-side user replies |
+| **Stored locally only** | ChatGPT OAuth credentials (app-private storage, `allowBackup="false"`) and cached longer translations |
+| **Custom servers** | None — all requests go directly from device to OpenAI |
 
-The current translation logic is tuned for idol DM conversation rather than formal sentence-by-sentence translation:
+> Android accessibility permission is powerful. Review the source code and release provenance before installing third-party APKs.
 
-- **Bubble boundaries are not treated as sentence boundaries.** Adjacent short bubbles are interpreted together before output is mapped back to individual bubbles.
-- A translated bubble may intentionally end with a comma, term of address or unfinished phrase so the next bubble can complete the sentence naturally.
-- For example, `근데 내여자야` + `졸릴때 잠깨는법 좀` can, when the context supports it, be rendered as:
-  - `但是，我的女孩呀，`
-  - `困的时候有没有什么醒困的方法？`
-- The user's Chinese replies are not included in translation context.
-- Omitted Korean subjects, references and tone are recovered only from artist-side Korean context.
-- For puns, visual substitutions, blends and nickname variants, the translator checks the current artist name and nearby keywords before deciding what the coined form is doing.
-- A pattern such as `명 / 띵 + 코알라 → 띵알라` can be recreated in Chinese when the relationship is clear instead of being mechanically transliterated.
-- If a joke cannot be fully recreated, the app prefers a very short Chinese explanation that remains understandable.
-- Proper names are handled conservatively. Without clear person evidence, normal syntax and lexical meaning are preferred.
-- Forms such as `수정`, which can look like a name but also have ordinary lexical uses, are resolved from syntax and topic before any proper-name interpretation.
-- Cat/dog role-play jokes, tone, terms of address, `ㅋㅋ`, `ㅎㅎ`, `ㅠㅠ`, emoji and teasing or affectionate style are preserved when supported by the Korean.
-- The translator avoids inventing names, relationships, stronger romantic implications or facts absent from the source.
+---
 
-## Privacy
+## More Details
 
-- AccessibilityService listens only to the Weverse package
-- Only artist-side Korean selected for translation, the current artist name and recent artist-side Korean context are sent to OpenAI
-- The user's Chinese replies are not sent as translation context
-- Translation requests use `store: false`
-- ChatGPT OAuth credentials are stored in the app's private storage
-- Completed translations are cached locally
-- The app does not capture screenshots
-- The app does not use OCR
-- The project has no custom cloud database or translation proxy server
-
-Android accessibility permission is powerful. When installing APKs from third parties, review the source code and release source first.
-
-## Current limitations
-
-- Message extraction depends on the accessibility text nodes exposed by the current Weverse UI
-- A message with no accessible text will be skipped in this build
-- Very long Chinese output may require a smaller font to fit the source message area
-- Extremely short lines that depend on missing dialogue can still remain ambiguous
-- Very new fandom-internal jokes may still need future translation-rule tuning
-- The app is currently optimized only for Korean → Simplified Chinese
-- Development APKs currently use debug signing, so some upgrades may require uninstalling the previous build first
-
-## Project structure
+<details>
+<summary><b>Project Structure</b></summary>
 
 ```text
 .
-├── app/
-│   └── src/main/
-│       ├── java/com/cc/weversetranslator/
-│       │   ├── AppPrefs.kt
-│       │   ├── MainActivity.kt
-│       │   ├── OpenAiAuth.kt
-│       │   ├── OverlayController.kt
-│       │   ├── TranslationCache.kt
-│       │   ├── TranslationClient.kt
-│       │   ├── TranslationTileService.kt
-│       │   └── WeverseAccessibilityService.kt
-│       └── res/
-├── .github/workflows/
-└── README.*
+├── app/src/main/
+│   ├── java/com/cc/weversetranslator/
+│   │   ├── AppPrefs.kt                    # Local settings and credential storage
+│   │   ├── MainActivity.kt                # Login flow, status dashboard, test translation
+│   │   ├── OpenAiAuth.kt                  # ChatGPT OAuth2 PKCE + JWKS verification & refresh
+│   │   ├── OverlayController.kt           # Single-container inline overlay with dark mode
+│   │   ├── TranslationCache.kt            # Artist-scoped async batched local cache
+│   │   ├── TranslationClient.kt           # Streaming Responses API client & prompt rules
+│   │   ├── TranslationTileService.kt      # Android Quick Settings tile
+│   │   └── WeverseAccessibilityService.kt # Node extraction, filtering, stitching & scheduling
+│   ├── res/
+│   └── AndroidManifest.xml
+├── .github/workflows/                     # CI APK builds and automated releases
+├── LICENSE
+└── README*.md
 ```
 
-## Roadmap
+</details>
 
-- Release signing
-- Additional target languages
+<details>
+<summary><b>Current Limitations & Roadmap</b></summary>
 
-## Development history
+**Limitations**
+- Relies on accessibility text nodes exposed by Weverse; messages without accessible text are skipped.
+- Very long Chinese translations shrink font size automatically to fit the source bubble.
+- Extremely short lines or brand-new fandom slang can still be ambiguous without missing dialogue.
+- Currently tuned for Korean → Simplified Chinese; development builds use debug signing.
 
-1. Bottom translation panel
-2. Separate white translation cards
-3. Adaptive long-text cards
-4. v0.4.0: inline overlay aligned to message bubbles
-5. v0.5.0: context-focused translation and persistent cache
-6. v0.5.1: removed OCR and screenshot fallback
-7. v0.5.2: removed in-Weverse source/translation switching
-8. v0.5.3: artist-only Korean context, more conservative name handling, and invalidated stale translation cache
-9. v0.5.4: cross-bubble semantic stitching, recent-bubble retranslation, artist-name-assisted wordplay handling and artist-scoped cache
-10. v0.5.5: fixed artist-switch request race, non-Hangul artist name extraction, right-aligned user bubble filtering and OAuth token refresh locking; added error backoff, single-container dark-mode overlay, async batched cache writes, on-demand watchdog and Quick Settings tile
+**Roadmap**
+- Release signing key for seamless in-place upgrades.
+- Additional target languages.
 
-## License
+</details>
 
-Released under the [MIT License](LICENSE).
+<details>
+<summary><b>Changelog (v0.4.0 – v0.5.5)</b></summary>
 
-## Disclaimer
+- **v0.5.5**: Fixed artist-switch request race, non-Hangul artist name extraction, right-aligned user bubble filtering, and OAuth refresh locking; added error backoff, single-container dark-mode overlay, async batched cache writes, on-demand watchdog, Quick Settings tile, and MIT license.
+- **v0.5.4**: Added cross-bubble semantic stitching, recent-bubble retranslation, artist-name-assisted wordplay handling, and artist-scoped cache.
+- **v0.5.3**: Restricted context to artist-side Korean, made proper-name handling conservative, and invalidated stale cache entries.
+- **v0.5.2**: Removed in-Weverse toggle buttons for simpler UX.
+- **v0.5.1**: Removed OCR and screenshot fallback paths.
+- **v0.5.0**: Added context-aware translation and persistent local cache.
+- **v0.4.0**: Replaced bottom panel / standalone cards with inline bubble overlays.
 
-Weverse DM content may be subject to Weverse's own terms and content-use rules. Users are responsible for how they access, process, store or share DM content. This repository is intended as a personal translation utility and development project.
+</details>
+
+---
+
+## License & Disclaimer
+
+- Released under the [MIT License](LICENSE).
+- Weverse DM content may be subject to Weverse's terms of service. Users are responsible for how they access, process, store, or share DM content.
